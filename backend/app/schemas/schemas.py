@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, EmailStr
 class UserRegister(BaseModel):
     username: str
     email: str
-    password: str
+    password: str = Field(..., min_length=8, max_length=128)
     role: str = "technician"  # Accepted for compatibility; registrations are always technicians.
     full_name: Optional[str] = None
 

@@ -1,20 +1,31 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Union, Any
+import hashlib
 from jose import jwt
 import bcrypt
 from app.core.config import settings
 
+_BCRYPT_SHA256_PREFIX = "bcrypt-sha256$"
+
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+        if hashed_password.startswith(_BCRYPT_SHA256_PREFIX):
+            password_bytes = hashlib.sha256(plain_password.encode("utf-8")).hexdigest().encode("ascii")
+            bcrypt_hash = hashed_password[len(_BCRYPT_SHA256_PREFIX):].encode("ascii")
+            return bcrypt.checkpw(password_bytes, bcrypt_hash)
+
+        # Existing accounts use bcrypt directly, which truncates inputs at 72 bytes.
+        password_bytes = plain_password.encode("utf-8")[:72]
+        return bcrypt.checkpw(password_bytes, hashed_password.encode("ascii"))
     except Exception:
         return False
 
 def get_password_hash(password: str) -> str:
-    # Truncate to 72 bytes if needed per standard bcrypt specification
-    pwd_bytes = password.encode('utf-8')[:72]
+    password_bytes = hashlib.sha256(password.encode("utf-8")).hexdigest().encode("ascii")
     salt = bcrypt.gensalt()
-    return bcrypt.hashpw(pwd_bytes, salt).decode('utf-8')
+    bcrypt_hash = bcrypt.hashpw(password_bytes, salt).decode("ascii")
+    return f"{_BCRYPT_SHA256_PREFIX}{bcrypt_hash}"
 
 def create_access_token(subject: Union[str, Any], role: str, expires_delta: Optional[timedelta] = None) -> str:
     if expires_delta:

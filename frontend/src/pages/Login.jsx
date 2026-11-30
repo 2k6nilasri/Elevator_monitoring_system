@@ -146,11 +146,18 @@ export const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  minLength={isRegistering ? 8 : undefined}
+                  maxLength={isRegistering ? 128 : undefined}
                   autoComplete={isRegistering ? 'new-password' : 'current-password'}
                   className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors"
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               </div>
+              {isRegistering && (
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Use 8-128 characters; choose any characters you prefer.
+                </p>
+              )}
             </div>
 
             <button
