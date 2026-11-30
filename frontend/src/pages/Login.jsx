@@ -19,20 +19,32 @@ export const Login = () => {
     e.preventDefault();
     setError('');
     setLoading(true);
+    let registrationCompleted = false;
 
     try {
       if (isRegistering) {
         await register({ username, password, email, full_name: fullName });
-        // Automatically log in after registration
+        registrationCompleted = true;
         await login(username, password);
       } else {
         await login(username, password);
       }
       navigate('/');
     } catch (err) {
-      setError(
-        err.response?.data?.detail || 'Authentication failed. Please verify credentials.'
-      );
+      if (registrationCompleted) {
+        setError('Your account was created, but automatic sign-in failed. Use Sign In with your username or email and password.');
+      } else {
+        const detail = err.response?.data?.detail;
+        if (typeof detail === 'string') {
+          setError(detail);
+        } else if (Array.isArray(detail)) {
+          setError(detail.map((item) => item.msg).filter(Boolean).join(' '));
+        } else if (!err.response) {
+          setError('Cannot reach the authentication server. Check the backend URL and CORS settings; deployed frontends need VITE_API_BASE_URL set to the backend API URL ending in /api.');
+        } else {
+          setError(`Authentication request failed (HTTP ${err.response.status}). Please try again or contact the system administrator.`);
+        }
+      }
     } finally {
       setLoading(false);
     }
