@@ -1,8 +1,24 @@
 # Deployment
 
-The Docker image serves the React frontend and FastAPI backend from the same
-origin. The frontend uses `/api` by default, so login requests reach the backend
-without a separate frontend API URL.
+## Vercel frontend with Render backend
+
+The repository includes `frontend/vercel.json`. It proxies `/api/*` requests
+from Vercel to the Render backend and rewrites frontend routes to the React app.
+The frontend uses the same-origin `/api` path by default, so no
+`VITE_API_BASE_URL` setting is required for this setup.
+
+In Vercel, set **Root Directory** to `frontend` and deploy the project. Use
+`npm run build` as the build command and `dist` as the output directory. Ensure
+the Render backend service is deployed and responds at
+`https://elevator-monitoring-system.onrender.com/api/health`.
+
+After deployment, verify `https://<your-vercel-domain>/api/health` returns the
+backend JSON health response, and then try signing in or registering.
+
+## Single-service Docker deployment
+
+The Docker image can also serve both the React frontend and FastAPI backend from
+the same origin.
 
 Build and run:
 
