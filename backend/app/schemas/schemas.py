@@ -7,7 +7,7 @@ class UserRegister(BaseModel):
     username: str
     email: str
     password: str
-    role: str = "technician"  # administrator, technician
+    role: str = "technician"  # Accepted for compatibility; registrations are always technicians.
     full_name: Optional[str] = None
 
 class UserLogin(BaseModel):

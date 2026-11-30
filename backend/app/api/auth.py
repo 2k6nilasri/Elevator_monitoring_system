@@ -1,6 +1,7 @@
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -55,8 +56,10 @@ def init_demo_users(db: Session):
 
 @router.post("/register", response_model=UserOut)
 def register(user_in: UserRegister, db: Session = Depends(get_db)):
+    username = user_in.username.strip()
+    email = user_in.email.strip().lower()
     existing = db.query(User).filter(
-        (User.username == user_in.username) | (User.email == user_in.email)
+        or_(User.username == username, func.lower(User.email) == email)
     ).first()
     if existing:
         raise HTTPException(
@@ -64,13 +67,12 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
             detail="Username or email already registered"
         )
     
-    # Restrict administrator role creation unless authenticated, default to technician
     user = User(
-        username=user_in.username,
-        email=user_in.email,
+        username=username,
+        email=email,
         hashed_password=get_password_hash(user_in.password),
-        role=user_in.role if user_in.role in ["administrator", "technician"] else "technician",
-        full_name=user_in.full_name or user_in.username.capitalize()
+        role="technician",
+        full_name=(user_in.full_name or "").strip() or username.capitalize()
     )
     db.add(user)
     db.commit()
@@ -79,7 +81,10 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=Token)
 def login(login_data: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.username == login_data.username).first()
+    identifier = login_data.username.strip()
+    user = db.query(User).filter(
+        or_(User.username == identifier, func.lower(User.email) == identifier.lower())
+    ).first()
     if not user or not verify_password(login_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -102,7 +107,10 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
 @router.post("/token", response_model=Token)
 def token_docs(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     # Swagger docs OAuth2 helper
-    user = db.query(User).filter(User.username == form_data.username).first()
+    identifier = form_data.username.strip()
+    user = db.query(User).filter(
+        or_(User.username == identifier, func.lower(User.email) == identifier.lower())
+    ).first()
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect username or password")
     access_token = create_access_token(subject=user.username, role=user.role)
