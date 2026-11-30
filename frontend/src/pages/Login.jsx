@@ -8,8 +8,8 @@ export const Login = () => {
   const { login, register } = useAuth();
 
   const [isRegistering, setIsRegistering] = useState(false);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('elevate@gmail.com');
+  const [password, setPassword] = useState('elevatorai');
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -36,7 +36,11 @@ export const Login = () => {
       } else {
         const detail = err.response?.data?.detail;
         if (typeof detail === 'string') {
-          setError(detail);
+          setError(
+            err.response.status === 401
+              ? `${detail}. If this is your first time, select Register Operator to create an account with these credentials.`
+              : detail
+          );
         } else if (Array.isArray(detail)) {
           setError(detail.map((item) => item.msg).filter(Boolean).join(' '));
         } else if (!err.response) {
@@ -85,7 +89,11 @@ export const Login = () => {
               Sign In
             </button>
             <button
-              onClick={() => { setIsRegistering(true); setError(''); }}
+              onClick={() => {
+                if (username.includes('@')) setEmail(username);
+                setIsRegistering(true);
+                setError('');
+              }}
               className={`flex-1 pb-2 text-sm font-semibold border-b-2 transition-colors ${
                 isRegistering
                   ? 'border-cyan-400 text-cyan-400'
