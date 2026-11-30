@@ -1,7 +1,10 @@
 import os
+from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.database.session import Base, engine, SessionLocal
@@ -42,6 +45,8 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+FRONTEND_DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
 # CORS Configuration
 app.add_middleware(
     CORSMiddleware,
@@ -63,6 +68,9 @@ app.include_router(ml_performance.router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def root():
+    index_file = FRONTEND_DIST_DIR / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
     return {
         "project": settings.PROJECT_NAME,
         "version": settings.VERSION,
@@ -77,6 +85,25 @@ def health_check():
         "database": "connected",
         "ai_engine": "loaded"
     }
+
+if (FRONTEND_DIST_DIR / "assets").is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=FRONTEND_DIST_DIR / "assets"),
+        name="frontend-assets",
+    )
+
+
+@app.get("/{frontend_path:path}", include_in_schema=False)
+def frontend_routes(frontend_path: str):
+    if frontend_path == "api" or frontend_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    index_file = FRONTEND_DIST_DIR / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+    raise HTTPException(status_code=404, detail="Not Found")
+
 
 if __name__ == "__main__":
     import uvicorn
