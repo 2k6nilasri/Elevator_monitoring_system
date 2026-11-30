@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+frontend/node_modules/
+frontend/dist/
+backend/elevator_system.db
+backend/trained_models/*.joblib
+backend/trained_models/model_metrics.json
